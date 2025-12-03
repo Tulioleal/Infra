@@ -8,7 +8,7 @@ terraform {
   }
 }
 
-# Configura el proveedor con las variables definidas arriba.
+# Configura el proveedor con las variables definidas.
 provider "google" {
   project = var.gcp_project_id
   region  = var.gcp_region
@@ -49,6 +49,7 @@ resource "google_compute_instance" "vm_e2_micro_nginx" {
       # Actualizar paquetes e instalar Nginx
       sudo apt-get update -y
       sudo apt-get install -y nginx
+      sudo apt install postgresql-client -y
 
       # Crear una página HTML personalizada
       echo "<html><body><h1>¡Exito! Terraform desplego Nginx en GCP.</h1><h2>Aleluya</h2></body></html>" | sudo tee /var/www/html/index.html
@@ -80,8 +81,48 @@ resource "google_compute_firewall" "allow_http_traffic" {
   target_tags = ["http-server-tag"]
 }
 
-# 5. Salida para mostrar la IP pública
+# 5. Configuración de la Instancia PostgreSQL (Cloud SQL)
+resource "google_sql_database_instance" "postgres_instance" {
+  database_version = "POSTGRES_15"
+  name             = "mi-db-postgres-app"
+  region           = var.gcp_region # Región solicitada
+
+  settings {
+    tier = "db-f1-micro"
+
+    ip_configuration {
+      ipv4_enabled = true
+      
+      # Permite conexiones desde cualquier IP (0.0.0.0/0)
+      authorized_networks {
+        value = "0.0.0.0/0" 
+      }
+    }
+  }
+  deletion_protection = false 
+}
+
+# Crear Base de Datos "mi_app"
+resource "google_sql_database" "mi_app_db" {
+  name     = "mi_app"
+  instance = google_sql_database_instance.postgres_instance.name
+}
+
+# Crear Usuario "appuser"
+resource "google_sql_user" "appuser" {
+  name     = "appuser"
+  instance = google_sql_database_instance.postgres_instance.name
+  password = var.gcp_db_password
+}
+
+# 6. Salidas (Outputs)
+
 output "vm_external_ip" {
   value = google_compute_instance.vm_e2_micro_nginx.network_interface[0].access_config[0].nat_ip
   description = "La IP pública para acceder al servidor Nginx."
+}
+
+output "db_public_ip" {
+  value       = google_sql_database_instance.postgres_instance.public_ip_address
+  description = "La IP pública de la instancia de PostgreSQL."
 }

@@ -10,3 +10,8 @@ variable "gcp_region" {
   type        = string
   default     = "us-central1" # Puedes cambiar el valor predeterminado
 }
+
+variable "gcp_db_password" {
+  description = "Contraseña para el usuario de la base de datos PostgreSQL."
+  type        = string
+}
