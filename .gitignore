@@ -1,0 +1,18 @@
+# Directorio local generado por "terraform init"
+.terraform/
+
+# Archivos de estado local (el estado debe ser remoto)
+*.tfstate
+*.tfstate.*
+*.tfvars
+
+# Archivos de variables que contienen secretos (NO subirlos)
+# Si usas un archivo específico con información sensible, agrégalo aquí.
+# Ejemplo:
+# production.tfvars
+
+# Registros de fallos
+crash.log
+
+# Llaves de plugin de Provider (si usas plugins de la comunidad)
+# .terraform/providers/
